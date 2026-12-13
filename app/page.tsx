@@ -1,7 +1,11 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import ReactMarkdown from "react-markdown";
+import * as pdfjsLib from "pdfjs-dist";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
 type HistoryItem = {
   id: string;
@@ -20,6 +24,10 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfFileName, setPdfFileName] = useState("");
 
   useEffect(() => {
     try {
@@ -53,6 +61,78 @@ export default function Home() {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setError("Unable to copy the summary.");
+    }
+  }
+
+  async function handlePDFUpload(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    setError("");
+    setSummary("");
+    setPdfFileName("");
+
+    if (file.type !== "application/pdf") {
+      setError("Please upload a valid PDF file.");
+      event.target.value = "";
+      return;
+    }
+
+    setPdfLoading(true);
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+
+      const pdf = await pdfjsLib.getDocument({
+        data: new Uint8Array(arrayBuffer),
+      }).promise;
+
+      let extractedText = "";
+
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+
+        const pageText = content.items
+          .map((item) => {
+            if ("str" in item) return item.str;
+            return "";
+          })
+          .join(" ");
+
+        extractedText += pageText + "\n\n";
+      }
+
+      extractedText = extractedText.trim();
+
+      if (!extractedText) {
+        throw new Error(
+          "No readable text found. This PDF may contain scanned images."
+        );
+      }
+
+      if (extractedText.length > 50000) {
+        throw new Error(
+          "This PDF contains more than 50,000 characters. Please use a shorter PDF."
+        );
+      }
+
+      setPaperText(extractedText);
+      setPdfFileName(file.name);
+      setSummary("");
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to extract text from this PDF."
+      );
+    } finally {
+      setPdfLoading(false);
+      event.target.value = "";
     }
   }
 
@@ -106,6 +186,7 @@ export default function Home() {
     setPaperText(item.paperText);
     setSummary(item.summary);
     setSummaryType(item.summaryType);
+    setPdfFileName("");
     setError("");
     setCopied(false);
     setActiveSection("summariser");
@@ -216,7 +297,7 @@ export default function Home() {
                 Research made simpler.
               </h3>
               <p className="text-[#806C5D] mt-3 max-w-xl">
-                Paste your research paper content and let AI help you
+                Paste your research paper content or upload a PDF and let AI help you
                 understand the important ideas, findings and conclusions.
               </p>
             </section>
@@ -228,9 +309,41 @@ export default function Home() {
                     Your research paper
                   </h3>
                   <p className="text-sm text-[#968A80] mt-1">
-                    Paste the text you want to summarise.
+                    Paste your text or upload a research paper in PDF format.
                   </p>
+
+                  {/* PDF Upload */}
+                  <div className="mt-5">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      onChange={handlePDFUpload}
+                      className="hidden"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={pdfLoading}
+                      className="flex items-center gap-3 rounded-xl border border-dashed border-[#C4774E] bg-[#FCF7F1] px-5 py-4 text-sm font-semibold text-[#A95F3C] hover:bg-[#F4E6D8] transition disabled:opacity-50"
+                    >
+                      <span className="text-2xl">📂</span>
+                      <span>
+                        {pdfLoading
+                          ? "Extracting PDF text..."
+                          : "Upload Research Paper (PDF)"}
+                      </span>
+                    </button>
+
+                    {pdfFileName && (
+                      <p className="text-sm text-green-700 mt-3">
+                        ✓ Uploaded: {pdfFileName}
+                      </p>
+                    )}
+                  </div>
                 </div>
+
                 <span className="text-2xl">📄</span>
               </div>
 
@@ -266,7 +379,7 @@ export default function Home() {
 
               <button
                 onClick={handleGenerateSummary}
-                disabled={!paperText.trim() || loading}
+                disabled={!paperText.trim() || loading || pdfLoading}
                 className="mt-7 w-full md:w-auto rounded-xl bg-[#C4774E] px-8 py-4 font-semibold text-white shadow-md transition hover:bg-[#A95F3C] disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {loading ? "Generating Summary..." : "✦ Generate Summary"}
@@ -316,8 +429,45 @@ export default function Home() {
                   </button>
                 </div>
 
-                <div className="mt-6 whitespace-pre-wrap text-sm leading-7 text-[#504740]">
-                  {summary}
+                {/* Formatted Markdown Summary */}
+                <div className="mt-6 text-sm leading-7 text-[#504740]">
+                  <ReactMarkdown
+                    components={{
+                      h2: ({ children }) => (
+                        <h2 className="text-xl font-bold text-[#302A27] mt-7 mb-3">
+                          {children}
+                        </h2>
+                      ),
+                      h3: ({ children }) => (
+                        <h3 className="text-lg font-bold text-[#302A27] mt-5 mb-2">
+                          {children}
+                        </h3>
+                      ),
+                      p: ({ children }) => (
+                        <p className="mb-4">{children}</p>
+                      ),
+                      strong: ({ children }) => (
+                        <strong className="font-bold text-[#A95F3C]">
+                          {children}
+                        </strong>
+                      ),
+                      ul: ({ children }) => (
+                        <ul className="list-disc pl-6 mb-5 space-y-2">
+                          {children}
+                        </ul>
+                      ),
+                      ol: ({ children }) => (
+                        <ol className="list-decimal pl-6 mb-5 space-y-2">
+                          {children}
+                        </ol>
+                      ),
+                      li: ({ children }) => (
+                        <li className="pl-1">{children}</li>
+                      ),
+                    }}
+                  >
+                    {summary}
+                  </ReactMarkdown>
                 </div>
               </section>
             )}
@@ -461,6 +611,7 @@ export default function Home() {
                 <li>💡 Extraction of important findings</li>
                 <li>📋 Copy summaries easily</li>
                 <li>◷ Save and revisit previous summaries</li>
+                <li>📄 Upload research papers in PDF format</li>
               </ul>
 
               <div className="mt-8 rounded-2xl bg-[#F8F0E9] p-5">
