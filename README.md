@@ -1,8 +1,12 @@
 # 📚 PaperSage – AI Research Paper Summariser
 
-PaperSage is an AI-powered research paper summarisation application that helps users understand academic papers more easily. It uses Google's Gemini API to generate clear and structured summaries from research paper text or uploaded PDF documents.
+**PaperSage** is an AI-powered research paper summarisation application that helps users understand academic papers more easily. It uses Google's Gemini API to generate clear and structured summaries from research paper text or uploaded PDF documents.
 
 The application is designed to save time, simplify lengthy academic content, and help users identify important ideas, findings, and conclusions.
+
+## 🌐 Live Demo
+
+**Try PaperSage here:** https://papersage-deployment.vercel.app/
 
 ## ✨ Features
 
@@ -41,13 +45,13 @@ Follow these steps to run PaperSage on your local computer.
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/PaperSage.git
+git clone https://github.com/pavithrakm2004-git/PaperSage.git
 ```
 
 ### 2. Navigate to the Project Folder
 
 ```bash
-cd papersage
+cd PaperSage
 ```
 
 ### 3. Install Dependencies
@@ -66,7 +70,7 @@ GEMINI_API_KEY=your_api_key_here
 
 Replace `your_api_key_here` with your actual Gemini API key.
 
-**Important:** Never commit or share your API key. The `.env.local` file should remain excluded from Git.
+**Important:** Never commit or share your API key. The `.env.local` file is excluded from Git using `.gitignore`.
 
 ### 5. Run the Development Server
 
@@ -74,7 +78,7 @@ Replace `your_api_key_here` with your actual Gemini API key.
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open http://localhost:3000 in your browser.
 
 ## 📖 How to Use
 
@@ -91,7 +95,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ## 📂 Project Structure
 
 ```text
-papersage/
+PaperSage/
 ├── app/
 │   ├── api/
 │   │   └── summarize/
@@ -101,10 +105,11 @@ papersage/
 │   └── globals.css
 ├── public/
 │   └── pdf.worker.min.mjs
-├── .env.local
 ├── .gitignore
 ├── package.json
-└── README.md
+├── package-lock.json
+├── README.md
+└── next.config.ts
 ```
 
 ## 📜 Available Scripts
@@ -119,7 +124,7 @@ papersage/
 ## ⚠️ Limitations
 
 - PDF extraction works with PDFs containing selectable, readable text. Scanned image-only PDFs may not produce extractable text.
-- The application currently supports PDF files up to the configured 50,000-character extraction limit.
+- The application supports PDF text extraction up to the configured 50,000-character limit.
 - Summary history is stored in the browser's local storage and is not synchronised across devices.
 - Generated summaries should be checked against the original research paper for accuracy.
 
@@ -134,6 +139,8 @@ papersage/
 ## 👩‍💻 Author
 
 Developed as an AI-powered research paper summarisation project.
+
+**GitHub Repository:** https://github.com/pavithrakm2004-git/PaperSage
 
 ---
 
